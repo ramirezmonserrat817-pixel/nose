@@ -1,0 +1,278 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Control de Atención | CBTIS 151</title>
+
+    <link rel="stylesheet" href="./estilo.css">
+</head>
+
+<body>
+
+<div id="app">
+
+    <!-- ENCABEZADO -->
+    <header class="top">
+        <div class="encabezado">
+            <div class="logo">CBTIS</div>
+
+            <div>
+                <h1>Control de Atención de Alumnos</h1>
+                <p>DGETI | Sistema de control y registro</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="contenedor">
+
+        <!-- RESUMEN -->
+        <section class="estadisticas">
+
+            <div class="estadistica">
+                <span>Total de alumnos</span>
+                <strong>{{ alumnos.length }}</strong>
+            </div>
+
+            <div class="estadistica pendiente">
+                <span>Pendientes</span>
+                <strong>{{ pendientes }}</strong>
+            </div>
+
+            <div class="estadistica atendido">
+                <span>Atendidos</span>
+                <strong>{{ totalAtendidos }}</strong>
+            </div>
+
+        </section>
+
+        <!-- MENSAJES -->
+        <div v-if="mensaje"
+             class="mensaje"
+             :class="tipoMensaje">
+            {{ mensaje }}
+        </div>
+
+        <!-- REGISTRAR ALUMNO -->
+        <section class="card">
+
+            <h2>Registrar alumno</h2>
+
+            <p class="descripcion">
+                Ingresa el nombre completo del alumno para registrarlo.
+            </p>
+
+            <div class="formulario">
+
+                <input
+                    type="text"
+                    v-model="nuevo.nombre"
+                    @keyup.enter="agregarAlumno"
+                    placeholder="Nombre completo del alumno"
+                >
+
+                <button
+                    class="btn verde"
+                    @click="agregarAlumno">
+                    + Agregar alumno
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- ESCANEAR QR -->
+        <section class="card">
+
+            <h2>Escáner de códigos QR</h2>
+
+            <p class="descripcion">
+                Activa la cámara y escanea el código QR del alumno.
+            </p>
+
+            <div class="acciones">
+
+                <button
+                    class="btn azul"
+                    @click="iniciarScanner">
+                    Activar cámara
+                </button>
+
+                <button
+                    class="btn guinda"
+                    @click="detenerScanner">
+                    Detener cámara
+                </button>
+
+            </div>
+
+            <div id="reader"></div>
+
+        </section>
+
+        <!-- LISTA DE ALUMNOS -->
+        <section class="card">
+
+            <h2>Lista de alumnos registrados</h2>
+
+            <div class="buscador">
+
+                <input
+                    type="text"
+                    v-model="buscar"
+                    placeholder="Buscar por nombre..."
+                >
+
+            </div>
+
+            <p class="descripcion">
+                Mostrando {{ alumnosFiltrados.length }} de
+                {{ alumnos.length }} alumnos.
+            </p>
+
+            <div class="tabla-contenedor">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Estado</th>
+                            <th>Fecha de atención</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr
+                            v-for="alumno in alumnosFiltrados"
+                            :key="alumno.id">
+
+                            <td>{{ alumno.id }}</td>
+
+                            <td>{{ alumno.nombre }}</td>
+
+                            <td>
+                                <span
+                                    class="badge"
+                                    :class="alumno.atendido ? 'badge-atendido' : 'badge-pendiente'">
+
+                                    {{ alumno.atendido ? 'Atendido' : 'Pendiente' }}
+
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ formatearFecha(alumno.fechaAtencion) }}
+                            </td>
+
+                            <td class="botones-tabla">
+
+                                <button
+                                    class="btn amarillo"
+                                    @click="generarQR(alumno)">
+                                    Ver QR
+                                </button>
+
+                                <button
+                                    class="btn azul"
+                                    @click="marcarAtendido(alumno)"
+                                    :disabled="alumno.atendido">
+                                    Atender
+                                </button>
+
+                            </td>
+
+                        </tr>
+
+                        <tr v-if="alumnosFiltrados.length === 0">
+
+                            <td colspan="5" class="vacio">
+                                No se encontraron alumnos.
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- IMPORTAR Y EXPORTAR -->
+        <section class="card">
+
+            <h2>Administrar información</h2>
+
+            <p class="descripcion">
+                Puedes guardar tus registros o recuperar información
+                desde un archivo JSON.
+            </p>
+
+            <div class="acciones">
+
+                <button
+                    class="btn azul"
+                    @click="exportarDatos">
+                    Exportar JSON
+                </button>
+
+                <label class="btn gris archivo">
+                    Importar JSON
+
+                    <input
+                        type="file"
+                        accept=".json,application/json"
+                        @change="importarDatos"
+                        hidden
+                    >
+                </label>
+
+            </div>
+
+        </section>
+
+        <!-- VENTANA DEL QR -->
+        <section class="card qr-card" v-if="alumnoqr">
+
+            <h2>Código QR del alumno</h2>
+
+            <h3>{{ alumnoqr.nombre }}</h3>
+
+            <p class="descripcion">
+                Identificador: {{ alumnoqr.id }}
+            </p>
+
+            <div id="codigoQR"></div>
+
+            <button
+                class="btn guinda"
+                @click="cerrarQR">
+                Cerrar código QR
+            </button>
+
+        </section>
+
+
+    </main>
+
+</div>
+
+<!-- LIBRERÍAS -->
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- JAVASCRIPT DEL PROYECTO -->
+<script src="./js.js"></script>
+
+</body>
+</html>
